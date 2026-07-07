@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Dairy Ledger</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0b1210">
+<style>
+  @font-face {
+    font-family: 'JetBrains Mono';
+    src: local('JetBrains Mono');
+  }
+  :root{
+    --bg:#0b1210;
+    --panel:#111b18;
+    --panel2:#16221e;
+    --border:#22322c;
+    --teal:#3fd6b8;
+    --teal-dim:#2a8f7c;
+    --gold:#d8b25c;
+    --cream:#eae6da;
+    --muted:#8ea39a;
+    --red:#e2685f;
+    --green:#7fbf8f;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--cream);
+    font-family:'Segoe UI', Roboto, sans-serif;
+    -webkit-tap-highlight-color:transparent;
+    padding-bottom:70px;
+  }
+  header{
+    padding:18px 16px 10px;
+    border-bottom:1px solid var(--border);
+    position:sticky; top:0; background:var(--bg); z-index:10;
+  }
+  header h1{
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size:22px; margin:0 0 2px; color:var(--gold); letter-spacing:0.3px;
+  }
+  header p{margin:0; font-size:12px; color:var(--muted);}
+  .wrap{padding:14px 14px 10px;}
+  .card{
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:14px;
+    margin-bottom:12px;
+  }
+  .card h2{
+    font-size:14px; text-transform:uppercase; letter-spacing:0.08em;
+    color:var(--teal); margin:0 0 10px;
+  }
+  label{display:block; font-size:12px; color:var(--muted); margin:10px 0 4px;}
+  select, input, textarea{
+    width:100%; padding:10px; border-radius:8px; border:1px solid var(--border);
+    background:var(--panel2); color:var(--cream); font-size:14px;
+    font-family:inherit;
+  }
+  input[type=number]{font-family:'JetBrains Mono', monospace;}
+  .row{display:flex; gap:8px;}
+  .row > *{flex:1;}
+  button{
+    border:none; border-radius:8px; padding:11px 14px; font-size:14px; font-weight:600;
+    cursor:pointer; margin-top:12px;
+  }
+  .btn-primary{background:var(--teal); color:#06201a;}
+  .btn-gold{background:var(--gold); color:#241a06;}
+  .btn-ghost{background:transparent; color:var(--muted); border:1px solid var(--border);}
+  .btn-danger{background:transparent; color:var(--red); border:1px solid var(--red);}
+  .btn-sm{padding:6px 10px; font-size:12px; margin-top:0;}
+  table{width:100%; border-collapse:collapse; font-size:13px; margin-top:8px;}
+  th,td{padding:7px 4px; text-align:left; border-bottom:1px solid var(--border);}
+  th{color:var(--muted); font-weight:500; font-size:11px; text-transform:uppercase;}
+  td.num, th.num{text-align:right; font-family:'JetBrains Mono', monospace;}
+  .tag{display:inline-block; padding:2px 8px; border-radius:20px; font-size:11px;}
+  .tag-farmer{background:#1d3b31; color:var(--green);}
+  .tag-collector{background:#2c2a15; color:var(--gold);}
+  .tag-buyer{background:#2a1f33; color:#c79cf0;}
+  .status-pending{color:var(--gold);}
+  .status-paid{color:var(--green);}
+  .empty{color:var(--muted); font-size:13px; padding:10px 0; text-align:center;}
+  .stat-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .stat{background:var(--panel2); border-radius:10px; padding:12px;}
+  .stat .val{font-family:'JetBrains Mono', monospace; font-size:20px; color:var(--teal); font-weight:700;}
+  .stat.gold .val{color:var(--gold);}
+  .stat.red .val{color:var(--red);}
+  .stat .lbl{font-size:11px; color:var(--muted); margin-top:2px;}
+  nav{
+    position:fixed; bottom:0; left:0; right:0;
+    display:flex; background:var(--panel); border-top:1px solid var(--border);
+    z-index:20;
+  }
+  nav button{
+    flex:1; background:none; border:none; color:var(--muted);
+    font-size:11px; padding:10px 2px 8px; margin:0; border-radius:0;
+    display:flex; flex-direction:column; align-items:center; gap:3px;
+  }
+  nav button.active{color:var(--teal);}
+  nav svg{width:20px; height:20px;}
+  .view{display:none;}
+  .view.active{display:block;}
+  .pill-toggle{display:flex; gap:6px; margin-top:8px;}
+  .pill-toggle button{
+    flex:1; margin:0; background:var(--panel2); color:var(--muted); border:1px solid var(--border);
+    padding:8px; font-size:12px;
+  }
+  .pill-toggle button.active{background:var(--teal); color:#06201a; border-color:var(--teal);}
+  .toast{
+    position:fixed; bottom:80px; left:50%; transform:translateX(-50%);
+    background:var(--teal); color:#06201a; padding:10px 18px; border-radius:20px;
+    font-size:13px; font-weight:600; z-index:100; opacity:0; transition:opacity 0.25s;
+    pointer-events:none;
+  }
+  .toast.show{opacity:1;}
+  .field-hidden{display:none;}
+  .divider{border:none; border-top:1px solid var(--border); margin:12px 0;}
+  .link-btn{background:none;border:none;color:var(--teal);font-size:12px;padding:4px 0;margin:0;text-decoration:underline;cursor:pointer;}
+  textarea{min-height:70px; resize:vertical;}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Dairy Ledger</h1>
+  <p id="subtitle">Offline milk collection &amp; settlement register</p>
+</header>
+
+<div class="wrap">
+
+  <!-- DASHBOARD -->
+  <div class="view active" id="view-dashboard">
+    <div class="card">
+      <h2>This Week So Far</h2>
+      <div class="stat-grid">
+        <div class="stat"><div class="val" id="dashLitersFarmerCollector">0 L</div><div class="lbl">Collected (Farmers+Collectors)</div></div>
+        <div class="stat gold"><div class="val" id="dashLitersBuyer">0 L</div><div class="lbl">Supplied to Buyers</div></div>
+        <div class="stat red"><div class="val" id="dashPayable">Rs 0</div><div class="lbl">Payable (Farmers+Collectors)</div></div>
+        <div class="stat"><div class="val" id="dashReceivable">Rs 0</div><div class="lbl">Receivable (Buyers)</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Pending Settlements</h2>
+      <div id="dashPending"><div class="empty">No pending settlements.</div></div>
+    </div>
+    <div class="card">
+      <h2>Quick Add</h2>
+      <button class="btn-primary" onclick="goTo('entry')">+ Today's Milk Entry</button>
+      <button class="btn-ghost" onclick="goTo('people')">+ Add Person</button>
+    </div>
+  </div>
+
+  <!-- PEOPLE -->
+  <div class="view" id="view-people">
+    <div class="card">
+      <h2>Add Person</h2>
+      <label>Tier</label>
+      <div class="pill-toggle" id="personTierToggle">
+        <button type="button" class="active" data-val="farmer">Farmer</button>
+        <button type="button" data-val="collector">Collector</button>
+        <button type="button" data-val="buyer">Buyer</button>
+      </div>
+      <label>Name</label>
+      <input id="personName" placeholder="e.g. Rasheed Ahmad">
+      <label>Phone (optional)</label>
+      <input id="personPhone" placeholder="03xx-xxxxxxx">
+      <label id="personRateLabel">Default Rate (Rs / liter, optional)</label>
+      <input id="personRate" type="number" step="0.01" placeholder="e.g. 210">
+      <button class="btn-primary" onclick="addPerson()">Save Person</button>
+    </div>
+    <div class="card">
+      <h2>All People</h2>
+      <div class="pill-toggle" id="peopleFilterToggle">
+        <button type="button" class="active" data-val="all">All</button>
+        <button type="button" data-val="farmer">Farmers</button>
+        <button type="button" data-val="collector">Collectors</button>
+        <button type="button" data-val="buyer">Buyers</button>
+      </div>
+      <table id="peopleTable"><tbody></tbody></table>
+      <div class="empty" id="peopleEmpty">No people added yet.</div>
+    </div>
+  </div>
+
+  <!-- DAILY ENTRY -->
+  <div class="view" id="view-entry">
+    <div class="card">
+      <h2>Today's Entry</h2>
+      <label>Tier</label>
+      <div class="pill-toggle" id="entryTierToggle">
+        <button type="button" class="active" data-val="farmer">Farmer</button>
+        <button type="button" data-val="collector">Collector</button>
+        <button type="button" data-val="buyer">Buyer</button>
+      </div>
+      <label>Person</label>
+      <select id="entryPerson"></select>
+      <label>Date</label>
+      <input id="entryDate" type="date">
+      <div class="row">
+        <div>
+          <label>Liters</label>
+          <input id="entryLiters" type="number" step="0.1" placeholder="e.g. 45.5">
+        </div>
+        <div>
+          <label>Rate (Rs/liter)</label>
+          <input id="entryRate" type="number" step="0.01" placeholder="e.g. 210">
+        </div>
+      </div>
+      <div id="qualityFields" class="field-hidden">
+        <div class="row">
+          <div><label>Fat %</label><input id="entryFat" type="number" step="0.01" placeholder="e.g. 6.2"></div>
+          <div><label>LR</label><input id="entryLR" type="number" step="0.01" placeholder="e.g. 28.5"></div>
+          <div><label>SNF %</label><input id="entrySNF" type="number" step="0.01" placeholder="optional"></div>
+        </div>
+      </div>
+      <label>Note (optional)</label>
+      <input id="entryNote" placeholder="e.g. slightly diluted, recheck tomorrow">
+      <button class="btn-primary" onclick="addRecord()">Save Entry</button>
+    </div>
+
+    <div class="card">
+      <h2>Log an Advance / Payment-in-Kind</h2>
+      <p style="font-size:12px;color:var(--muted);margin:0 0 8px;">For farmers &amp; collectors who took cash/goods during the week — this gets deducted at settlement.</p>
+      <label>Person</label>
+      <select id="advPerson"></select>
+      <label>Date</label>
+      <input id="advDate" type="date">
+      <label>Amount (Rs)</label>
+      <input id="advAmount" type="number" step="1" placeholder="e.g. 2000">
+      <label>Note</label>
+      <input id="advNote" placeholder="e.g. cash for fertilizer">
+      <button class="btn-gold" onclick="addAdvance()">Save Advance</button>
+    </div>
+
+    <div class="card">
+      <h2>Recent Entries (last 10)</h2>
+      <table id="recentTable"><tbody></tbody></table>
+      <div class="empty" id="recentEmpty">No entries yet.</div>
+    </div>
+  </div>
+
+  <!-- SETTLEMENTS -->
+  <div class="view" id="view-settle">
+    <div class="card">
+      <h2>Settle a Person</h2>
+      <label>Person</label>
+      <select id="settlePerson"></select>
+      <label>Period</label>
+      <div class="row">
+        <div><label>From</label><input id="settleFrom" type="date"></div>
+        <div><label>To</label><input id="settleTo" type="date"></div>
+      </div>
+      <div class="pill-toggle">
+        <button type="button" class="btn-sm" onclick="setThisWeek()">This Week</button>
+        <button type="button" class="btn-sm" onclick="setLastWeek()">Last Week</button>
+        <button type="button" class="btn-sm" onclick="setToday()">Today</button>
+      </div>
+      <button class="btn-primary" onclick="calcSettlement()">Calculate</button>
+      <div id="settleResult"></div>
+    </div>
+    <div class="card">
+      <h2>Settlement History</h2>
+      <table id="settleHistoryTable"><tbody></tbody></table>
+      <div class="empty" id="settleHistoryEmpty">No settlements recorded yet.</div>
+    </div>
+  </div>
+
+  <!-- BACKUP -->
+  <div class="view" id="view-backup">
+    <div class="card">
+      <h2>Export Backup</h2>
+      <p style="font-size:12px;color:var(--muted);">All your data lives only on this phone. Export regularly and save the file to Drive/WhatsApp-to-self whenever you have internet, so you never lose the register.</p>
+      <button class="btn-primary" onclick="exportJSON()">Export Full Backup (JSON)</button>
+      <button class="btn-ghost" onclick="exportCSV()">Export Ledger (CSV)</button>
+    </div>
+    <div class="card">
+      <h2>Restore Backup</h2>
+      <p style="font-size:12px;color:var(--muted);">Restoring will merge records from a backup file into this device.</p>
+      <input type="file" id="restoreFile" accept="application/json">
+      <button class="btn-ghost" onclick="restoreJSON()">Restore from File</button>
+    </div>
+    <div class="card">
+      <h2>Danger Zone</h2>
+      <button class="btn-danger" onclick="wipeAll()">Erase All Data</button>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<nav>
+  <button data-view="dashboard" class="active" onclick="goTo('dashboard')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+    Dashboard
+  </button>
+  <button data-view="entry" onclick="goTo('entry')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+    Entry
+  </button>
+  <button data-view="settle" onclick="goTo('settle')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h16"/></svg>
+    Settle
+  </button>
+  <button data-view="people" onclick="goTo('people')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+    People
+  </button>
+  <button data-view="backup" onclick="goTo('backup')">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2"/></svg>
+    Backup
+  </button>
+</nav>
+
+<script>
+/* ---------------- IndexedDB layer ---------------- */
+const DB_NAME = 'DairyLedgerDB';
+const DB_VERSION = 1;
+let db;
+
+function openDB(){
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = (e) => {
+      const d = e.target.result;
+      if(!d.objectStoreNames.contains('people')){
+        const s = d.createObjectStore('people', {keyPath:'id', autoIncrement:true});
+        s.createIndex('tier', 'tier');
+      }
+      if(!d.objectStoreNames.contains('records')){
+        const s = d.createObjectStore('records', {keyPath:'id', autoIncrement:true});
+        s.createIndex('personId', 'personId');
+        s.createIndex('date', 'date');
+      }
+      if(!d.objectStoreNames.contains('advances')){
+        const s = d.createObjectStore('advances', {keyPath:'id', autoIncrement:true});
+        s.createIndex('personId', 'personId');
+        s.createIndex('date', 'date');
+      }
+      if(!d.objectStoreNames.contains('settlements')){
+        const s = d.createObjectStore('settlements', {keyPath:'id', autoIncrement:true});
+        s.createIndex('personId', 'personId');
+      }
+    };
+    req.onsuccess = (e) => { db = e.target.result; resolve(db); };
+    req.onerror = (e) => reject(e);
+  });
+}
+
+function tx(storeNames, mode='readonly'){
+  return db.transaction(storeNames, mode);
+}
+function storeOp(storeName, mode, fn){
+  return new Promise((resolve, reject) => {
+    const t = tx([storeName], mode);
+    const s = t.objectStore(storeName);
+    const req = fn(s);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = (e) => reject(e);
+  });
+}
+function addItem(storeName, item){ return storeOp(storeName, 'readwrite', s => s.add(item)); }
+function putItem(storeName, item){ return storeOp(storeName, 'readwrite', s => s.put(item)); }
+function deleteItem(storeName, id){ return storeOp(storeName, 'readwrite', s => s.delete(id)); }
+function getAll(storeName){ return storeOp(storeName, 'readonly', s => s.getAll()); }
+function getAllByIndex(storeName, indexName, value){
+  return new Promise((resolve, reject) => {
+    const t = tx([storeName], 'readonly');
+    const idx = t.objectStore(storeName).index(indexName);
+    const req = idx.getAll(value);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = (e) => reject(e);
+  });
+}
+
+/* ---------------- Helpers ---------------- */
+function todayStr(){
+  const d = new Date();
+  return d.toISOString().slice(0,10);
+}
+function fmtRs(n){ return 'Rs ' + (Math.round(n*100)/100).toLocaleString('en-PK'); }
+function fmtL(n){ return (Math.round(n*100)/100).toLocaleString('en-PK') + ' L'; }
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 1800);
+}
+function startOfWeek(dateObj){
+  // Monday as start of week
+  const d = new Date(dateObj);
+  const day = d.getDay(); // 0 Sun ... 6 Sat
+  const diff = (day === 0 ? -6 : 1 - day);
+  d.setDate(d.getDate() + diff);
+  d.setHours(0,0,0,0);
+  return d;
+}
+function isoDate(d){ return d.toISOString().slice(0,10); }
+
+/* ---------------- Navigation ---------------- */
+function goTo(view){
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById('view-' + view).classList.add('active');
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.querySelector('nav button[data-view="'+view+'"]').classList.add('active');
+  if(view === 'dashboard') renderDashboard();
+  if(view === 'people') renderPeople();
+  if(view === 'entry') { populateEntryPeople(); renderRecent(); }
+  if(view === 'settle') { populateSettlePeople(); renderSettleHistory(); }
+}
+
+/* ---------------- People ---------------- */
+let selectedPersonTier = 'farmer';
+document.getElementById('personTierToggle').addEventListener('click', (e)=>{
+  const btn = e.target.closest('button'); if(!btn) return;
+  document.querySelectorAll('#personTierToggle button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  selectedPersonTier = btn.dataset.val;
+  document.getElementById('personRateLabel').textContent =
+    selectedPersonTier === 'buyer' ? 'Default Agreed Rate (Rs / liter, optional)' : 'Default Rate (Rs / liter, optional)';
+});
+
+async function addPerson(){
+  const name = document.getElementById('personName').value.trim();
+  if(!name){ toast('Enter a name'); return; }
+  const phone = document.getElementById('personPhone').value.trim();
+  const rate = parseFloat(document.getElementById('personRate').value) || null;
+  await addItem('people', {name, tier:selectedPersonTier, phone, defaultRate:rate, active:true, createdAt:Date.now()});
+  document.getElementById('personName').value='';
+  document.getElementById('personPhone').value='';
+  document.getElementById('personRate').value='';
+  toast('Person saved');
+  renderPeople();
+}
+
+let peopleFilter = 'all';
+document.getElementById('peopleFilterToggle').addEventListener('click', (e)=>{
+  const btn = e.target.closest('button'); if(!btn) return;
+  document.querySelectorAll('#peopleFilterToggle button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  peopleFilter = btn.dataset.val;
+  renderPeople();
+});
+
+async function renderPeople(){
+  const all = await getAll('people');
+  const list = peopleFilter === 'all' ? all : all.filter(p => p.tier === peopleFilter);
+  const tbody = document.querySelector('#peopleTable tbody');
+  tbody.innerHTML = '';
+  document.getElementById('peopleEmpty').style.display = list.length ? 'none' : 'block';
+  list.sort((a,b)=>a.name.localeCompare(b.name)).forEach(p => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td><span class="tag tag-${p.tier}">${p.tier}</span><br>${p.name}</td>
+      <td class="num">${p.defaultRate ? fmtRs(p.defaultRate) : '-'}</td>
+      <td><button class="btn-danger btn-sm" onclick="removePerson(${p.id})">Remove</button></td>`;
+    tbody.appendChild(tr);
+  });
+}
+async function removePerson(id){
+  if(!confirm('Remove this person? Their past records are kept but will be unlinked.')) return;
+  await deleteItem('people', id);
+  renderPeople();
+}
+
+/* ---------------- Daily Entry ---------------- */
+let entryTier = 'farmer';
+document.getElementById('entryTierToggle').addEventListener('click', (e)=>{
+  const btn = e.target.closest('button'); if(!btn) return;
+  document.querySelectorAll('#entryTierToggle button').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  entryTier = btn.dataset.val;
+  document.getElementById('qualityFields').classList.toggle('field-hidden', entryTier === 'farmer');
+  populateEntryPeople();
+});
+
+async function populateEntryPeople(){
+  const all = await getAll('people');
+  const list = all.filter(p => p.tier === entryTier);
+  const sel = document.getElementById('entryPerson');
+  sel.innerHTML = list.map(p => `<option value="${p.id}" data-rate="${p.defaultRate||''}">${p.name}</option>`).join('');
+  if(list.length){
+    document.getElementById('entryRate').value = list[0].defaultRate || '';
+  }
+  sel.onchange = () => {
+    const opt = sel.selectedOptions[0];
+    document.getElementById('entryRate').value = opt.dataset.rate || '';
+  };
+  const advSel = document.getElementById('advPerson');
+  const farmersCollectors = all.filter(p => p.tier === 'farmer' || p.tier === 'collector');
+  advSel.innerHTML = farmersCollectors.map(p => `<option value="${p.id}">${p.name} (${p.tier})</option>`).join('');
+  document.getElementById('entryDate').value = todayStr();
+  document.getElementById('advDate').value = todayStr();
+}
+
+async function addRecord(){
+  const personId = parseInt(document.getElementById('entryPerson').value);
+  if(!personId){ toast('Add a person first'); return; }
+  const date = document.getElementById('entryDate').value || todayStr();
+  const liters = parseFloat(document.getElementById('entryLiters').value);
+  const rate = parseFloat(document.getElementById('entryRate').value);
+  if(!liters || !rate){ toast('Enter liters and rate'); return; }
+
+  // duplicate guard
+  const existing = await getAllByIndex('records', 'personId', personId);
+  const dup = existing.find(r => r.date === date);
+  if(dup){
+    if(!confirm('An entry for this person on this date already exists. Overwrite it?')) return;
+    await deleteItem('records', dup.id);
+  }
+
+  const fat = parseFloat(document.getElementById('entryFat').value) || null;
+  const lr = parseFloat(document.getElementById('entryLR').value) || null;
+  const snf = parseFloat(document.getElementById('entrySNF').value) || null;
+  const note = document.getElementById('entryNote').value.trim();
+
+  await addItem('records', {
+    personId, tier:entryTier, date, liters, rate, amount: liters*rate,
+    fat, lr, snf, note, createdAt: Date.now()
+  });
+
+  document.getElementById('entryLiters').value = '';
+  document.getElementById('entryFat').value = '';
+  document.getElementById('entryLR').value = '';
+  document.getElementById('entrySNF').value = '';
+  document.getElementById('entryNote').value = '';
+  toast('Entry saved: ' + fmtRs(liters*rate));
+  renderRecent();
+}
+
+async function addAdvance(){
+  const personId = parseInt(document.getElementById('advPerson').value);
+  if(!personId){ toast('No farmer/collector selected'); return; }
+  const date = document.getElementById('advDate').value || todayStr();
+  const amount = parseFloat(document.getElementById('advAmount').value);
+  if(!amount){ toast('Enter an amount'); return; }
+  const note = document.getElementById('advNote').value.trim();
+  await addItem('advances', {personId, date, amount, note, createdAt: Date.now()});
+  document.getElementById('advAmount').value='';
+  document.getElementById('advNote').value='';
+  toast('Advance logged: ' + fmtRs(amount));
+}
+
+async function renderRecent(){
+  const records = await getAll('records');
+  const people = await getAll('people');
+  const peopleMap = Object.fromEntries(people.map(p=>[p.id,p]));
+  const recent = records.sort((a,b)=>b.createdAt-a.createdAt).slice(0,10);
+  const tbody = document.querySelector('#recentTable tbody');
+  tbody.innerHTML = '';
+  document.getElementById('recentEmpty').style.display = recent.length ? 'none' : 'block';
+  recent.forEach(r => {
+    const p = peopleMap[r.personId];
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${r.date}<br><span class="tag tag-${r.tier}">${p ? p.name : '—'}</span></td>
+      <td class="num">${fmtL(r.liters)}</td>
+      <td class="num">${fmtRs(r.amount)}</td>
+      <td><button class="btn-danger btn-sm" onclick="deleteRecord(${r.id})">✕</button></td>`;
+    tbody.appendChild(tr);
+  });
+}
+async function deleteRecord(id){
+  if(!confirm('Delete this entry?')) return;
+  await deleteItem('records', id);
+  renderRecent();
+  renderDashboard();
+}
+
+/* ---------------- Settlement ---------------- */
+async function populateSettlePeople(){
+  const all = await getAll('people');
+  const sel = document.getElementById('settlePerson');
+  sel.innerHTML = all.map(p => `<option value="${p.id}">${p.name} (${p.tier})</option>`).join('');
+  setThisWeek();
+}
+function setThisWeek(){
+  const start = startOfWeek(new Date());
+  const end = new Date(start); end.setDate(end.getDate()+6);
+  document.getElementById('settleFrom').value = isoDate(start);
+  document.getElementById('settleTo').value = isoDate(end);
+}
+function setLastWeek(){
+  const start = startOfWeek(new Date()); start.setDate(start.getDate()-7);
+  const end = new Date(start); end.setDate(end.getDate()+6);
+  document.getElementById('settleFrom').value = isoDate(start);
+  document.getElementById('settleTo').value = isoDate(end);
+}
+function setToday(){
+  document.getElementById('settleFrom').value = todayStr();
+  document.getElementById('settleTo').value = todayStr();
+}
+
+async function calcSettlement(){
+  const personId = parseInt(document.getElementById('settlePerson').value);
+  const from = document.getElementById('settleFrom').value;
+  const to = document.getElementById('settleTo').value;
+  if(!personId || !from || !to){ toast('Pick a person and date range'); return; }
+
+  const people = await getAll('people');
+  const person = people.find(p=>p.id===personId);
+  const records = (await getAllByIndex('records','personId',personId)).filter(r => r.date >= from && r.date <= to);
+  const advances = (await getAllByIndex('advances','personId',personId)).filter(a => a.date >= from && a.date <= to);
+
+  const gross = records.reduce((s,r)=>s+r.amount,0);
+  const totalLiters = records.reduce((s,r)=>s+r.liters,0);
+  const advTotal = advances.reduce((s,a)=>s+a.amount,0);
+  const net = gross - advTotal;
+
+  const el = document.getElementById('settleResult');
+  el.innerHTML = `
+    <div class="divider"></div>
+    <div class="stat-grid">
+      <div class="stat"><div class="val">${fmtL(totalLiters)}</div><div class="lbl">Total Volume</div></div>
+      <div class="stat"><div class="val">${fmtRs(gross)}</div><div class="lbl">Gross Amount</div></div>
+      <div class="stat gold"><div class="val">${fmtRs(advTotal)}</div><div class="lbl">Advances Deducted</div></div>
+      <div class="stat"><div class="val">${fmtRs(net)}</div><div class="lbl">Net ${person.tier==='buyer'?'Receivable':'Payable'}</div></div>
+    </div>
+    <button class="btn-primary" onclick="saveSettlement(${personId}, '${from}', '${to}', ${gross}, ${advTotal}, ${net})">Mark as Settled</button>
+    <button class="btn-ghost" onclick="shareSettlement('${person.name}', '${person.tier}', '${from}', '${to}', ${totalLiters}, ${gross}, ${advTotal}, ${net})">Share Summary</button>
+  `;
+}
+
+async function saveSettlement(personId, from, to, gross, advTotal, net){
+  await addItem('settlements', {
+    personId, periodStart:from, periodEnd:to, grossAmount:gross, advanceTotal:advTotal,
+    netAmount:net, status:'paid', paidAt: Date.now()
+  });
+  toast('Settlement recorded');
+  document.getElementById('settleResult').innerHTML = '';
+  renderSettleHistory();
+}
+
+function shareSettlement(name, tier, from, to, liters, gross, adv, net){
+  const label = tier === 'buyer' ? 'Receivable' : 'Payable';
+  const text = `Dairy Settlement\n${name} (${tier})\nPeriod: ${from} to ${to}\nVolume: ${fmtL(liters)}\nGross: ${fmtRs(gross)}\nAdvances: ${fmtRs(adv)}\nNet ${label}: ${fmtRs(net)}`;
+  if(navigator.share){
+    navigator.share({title:'Dairy Settlement', text}).catch(()=>{});
+  } else {
+    navigator.clipboard.writeText(text).then(()=>toast('Copied to clipboard'));
+  }
+}
+
+async function renderSettleHistory(){
+  const settlements = await getAll('settlements');
+  const people = await getAll('people');
+  const peopleMap = Object.fromEntries(people.map(p=>[p.id,p]));
+  const tbody = document.querySelector('#settleHistoryTable tbody');
+  tbody.innerHTML = '';
+  const sorted = settlements.sort((a,b)=>b.paidAt-a.paidAt);
+  document.getElementById('settleHistoryEmpty').style.display = sorted.length ? 'none' : 'block';
+  sorted.forEach(s => {
+    const p = peopleMap[s.personId];
+    const tr = document.createElement('tr');
+    tr.innerHTML = `<td>${p?p.name:'—'}<br><span style="font-size:11px;color:var(--muted)">${s.periodStart} → ${s.periodEnd}</span></td>
+      <td class="num">${fmtRs(s.netAmount)}</td>
+      <td><span class="status-paid">✓ paid</span></td>`;
+    tbody.appendChild(tr);
+  });
+}
+
+/* ---------------- Dashboard ---------------- */
+async function renderDashboard(){
+  const start = startOfWeek(new Date());
+  const end = new Date(start); end.setDate(end.getDate()+6);
+  const fromStr = isoDate(start), toStr = isoDate(end);
+
+  const people = await getAll('people');
+  const records = (await getAll('records')).filter(r => r.date >= fromStr && r.date <= toStr);
+
+  const fcLiters = records.filter(r=>r.tier!=='buyer').reduce((s,r)=>s+r.liters,0);
+  const buyerLiters = records.filter(r=>r.tier==='buyer').reduce((s,r)=>s+r.liters,0);
+  const payable = records.filter(r=>r.tier!=='buyer').reduce((s,r)=>s+r.amount,0);
+  const receivable = records.filter(r=>r.tier==='buyer').reduce((s,r)=>s+r.amount,0);
+
+  document.getElementById('dashLitersFarmerCollector').textContent = fmtL(fcLiters);
+  document.getElementById('dashLitersBuyer').textContent = fmtL(buyerLiters);
+  document.getElementById('dashPayable').textContent = fmtRs(payable);
+  document.getElementById('dashReceivable').textContent = fmtRs(receivable);
+
+  // pending: people with records this week but no settlement covering this week
+  const settlements = await getAll('settlements');
+  const peopleWithRecords = [...new Set(records.map(r=>r.personId))];
+  const pendingList = [];
+  for(const pid of peopleWithRecords){
+    const settled = settlements.some(s => s.personId===pid && s.periodStart<=fromStr && s.periodEnd>=toStr);
+    if(!settled){
+      const p = people.find(pp=>pp.id===pid);
+      if(p) pendingList.push(p);
+    }
+  }
+  const div = document.getElementById('dashPending');
+  if(pendingList.length){
+    div.innerHTML = pendingList.map(p=>`<div style="padding:6px 0;border-bottom:1px solid var(--border)">
+      <span class="tag tag-${p.tier}">${p.tier}</span> ${p.name}</div>`).join('');
+  } else {
+    div.innerHTML = '<div class="empty">No pending settlements.</div>';
+  }
+}
+
+/* ---------------- Backup / Restore ---------------- */
+async function exportJSON(){
+  const data = {
+    people: await getAll('people'),
+    records: await getAll('records'),
+    advances: await getAll('advances'),
+    settlements: await getAll('settlements'),
+    exportedAt: new Date().toISOString()
+  };
+  downloadBlob(JSON.stringify(data, null, 2), `dairy-backup-${todayStr()}.json`, 'application/json');
+  toast('Backup exported');
+}
+
+function toCSVRow(arr){ return arr.map(v => `"${String(v??'').replace(/"/g,'""')}"`).join(','); }
+
+async function exportCSV(){
+  const records = await getAll('records');
+  const people = await getAll('people');
+  const peopleMap = Object.fromEntries(people.map(p=>[p.id,p]));
+  const rows = [toCSVRow(['Date','Name','Tier','Liters','Rate','Amount','Fat','LR','SNF','Note'])];
+  records.sort((a,b)=>a.date.localeCompare(b.date)).forEach(r=>{
+    const p = peopleMap[r.personId];
+    rows.push(toCSVRow([r.date, p?p.name:'', r.tier, r.liters, r.rate, r.amount, r.fat, r.lr, r.snf, r.note]));
+  });
+  downloadBlob(rows.join('\n'), `dairy-ledger-${todayStr()}.csv`, 'text/csv');
+  toast('CSV exported');
+}
+
+function downloadBlob(content, filename, type){
+  const blob = new Blob([content], {type});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+async function restoreJSON(){
+  const file = document.getElementById('restoreFile').files[0];
+  if(!file){ toast('Choose a backup file'); return; }
+  const text = await file.text();
+  let data;
+  try{ data = JSON.parse(text); } catch(e){ toast('Invalid backup file'); return; }
+  if(!confirm('This will merge data from the backup into this device. Continue?')) return;
+  for(const key of ['people','records','advances','settlements']){
+    for(const item of (data[key]||[])){
+      const clone = {...item}; delete clone.id;
+      await addItem(key, clone);
+    }
+  }
+  toast('Backup restored');
+  renderDashboard();
+}
+
+async function wipeAll(){
+  if(!confirm('This will permanently erase ALL data on this device. Are you sure?')) return;
+  if(!confirm('This cannot be undone. Really erase everything?')) return;
+  for(const store of ['people','records','advances','settlements']){
+    await storeOp(store, 'readwrite', s => s.clear());
+  }
+  toast('All data erased');
+  renderDashboard();
+}
+
+/* ---------------- Init ---------------- */
+async function init(){
+  await openDB();
+  document.getElementById('entryDate').value = todayStr();
+  document.getElementById('advDate').value = todayStr();
+  renderDashboard();
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.register('sw.js').catch(()=>{});
+  }
+}
+init();
+</script>
+</body>
+</html>
